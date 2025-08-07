@@ -4,11 +4,10 @@ services:
     container_name: clickhouse
     environment:
       CLICKHOUSE_USER: default
-      CLICKHOUSE_PASSWORD:
-
+      CLICKHOUSE_PASSWORD: your_password
     ports:
-      - "8123:8123"   # HTTP port
-      - "9000:9000"   # TCP port
+      - "8123:8123"
+      - "9000:9000"
     volumes:
       - clickhouse_data:/var/lib/clickhouse
 
@@ -25,11 +24,46 @@ services:
       - CUBEJS_DB_PORT=8123
       - CUBEJS_DB_NAME=mon_app
       - CUBEJS_DB_USER=default
-      - CUBEJS_DB_PASS=
+      - CUBEJS_DB_PASS=your_password
       - CUBEJS_DEV_MODE=true
+    volumes:
+      - ./cube:/cube/conf
+
+  cube-worker:
+    image: cubejs/cube:v0.33.35  # Use the same cube image for worker
+    container_name: cube-worker
+    depends_on:
+      - cube
+    environment:
+      - CUBEJS_DB_TYPE=clickhouse
+      - CUBEJS_DB_HOST=clickhouse
+      - CUBEJS_DB_PORT=8123
+      - CUBEJS_DB_NAME=mon_app
+      - CUBEJS_DB_USER=default
+      - CUBEJS_DB_PASS=your_password
+      - CUBEJS_API_URL=http://cube:4000
+      - CUBEJS_REFRESH_WORKER=true  # Enable refresh worker mode
+    volumes:
+      - ./cube:/cube/conf
+
+  cube-api:
+    image: cubejs/cube:v0.33.35  # Use the same cube image for API
+    container_name: cube-api
+    ports:
+      - "4010:4000"
+    depends_on:
+      - cube
+    environment:
+      - CUBEJS_DB_TYPE=clickhouse
+      - CUBEJS_DB_HOST=clickhouse
+      - CUBEJS_DB_PORT=8123
+      - CUBEJS_DB_NAME=mon_app
+      - CUBEJS_DB_USER=default
+      - CUBEJS_DB_PASS=your_password
+      - CUBEJS_API_SECRET=your_api_secret
+      - CUBEJS_CORE_SERVER=http://cube:4000
     volumes:
       - ./cube:/cube/conf
 
 volumes:
   clickhouse_data:
-
